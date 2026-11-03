@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { ApiResponse } from '../interfaces/respons.interface.js';
-import { createInvitation } from "../services/invitation.service.js";
+import { createInvitation, selectInvitations } from "../services/invitation.service.js";
 import { Invitation } from '../interfaces/invitation.interface.js';
 
 
@@ -30,4 +30,14 @@ export const addInvitation = async (req: Request, res: Response<ApiResponse>) =>
         status: "success",
         message: "The invitation has been sent successfully; awaiting the user's response."
     })
+}
+
+export const invitations = async (req: Request, res: Response<ApiResponse>) => {
+    const userId = req.user?.id as string;
+    const projectId = req.params.project_id as string;
+
+    const result = await selectInvitations(projectId, userId);
+
+    const { code, ...body } = result;
+    return res.status(code).json(body);
 }

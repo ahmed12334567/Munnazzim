@@ -8,7 +8,7 @@ export const createInvitation = async (data: Invitation, userId: string, userEma
 
     const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-    if(normalizeEmail(data.email) === normalizeEmail(userEmail)){
+    if (normalizeEmail(data.email) === normalizeEmail(userEmail)) {
         return {
             status: "fail",
             message: "cannot send invitation to yourself!",
@@ -41,7 +41,7 @@ export const createInvitation = async (data: Invitation, userId: string, userEma
         invitationRepo.hasPendingInvitation(data.projectId, data.email),
     ]);
 
-    if(isMember){
+    if (isMember) {
         return {
             status: "fail",
             message: "the user is already member in project",
@@ -69,4 +69,34 @@ export const createInvitation = async (data: Invitation, userId: string, userEma
     }
 
     return invitation;
+}
+
+export const selectInvitations = async (projectId: string, userId: string) => {
+    const isAdmin = await invitationRepo.checkAdmin(projectId, userId);
+
+    if (!isAdmin) {
+        return {
+            status: "fail",
+            message: "only admins or owners can view invitations",
+            code: 403
+        }
+    }
+
+    const invitations = await invitationRepo.selectInvitations(projectId);
+
+    if (invitations.length === 0) {
+        return {
+            status: "success",
+            message: "no invitations sended",
+            code: 200
+        }
+    }
+    
+
+    return {
+        status: "success",
+        message: "invitations fatched successfully",
+        data: invitations,
+        code: 200
+    }
 }

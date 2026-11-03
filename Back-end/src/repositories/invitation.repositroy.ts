@@ -17,12 +17,21 @@ const invitation = {
         const result = await pool.query(query, values)
         return result.rows[0]
     },
-    hasPendingInvitation: async(projectId: string, email: string) =>{
+    hasPendingInvitation: async (projectId: string, email: string) => {
         const query = `SELECT 1 FROM project_invitations
         WHERE project_id = $1 AND email = $2 AND status = 'pending'`
         const values = [projectId, email]
         const result = await pool.query(query, values)
         return result.rows[0]
+    },
+    selectInvitations: async (projectId: string) => {
+        const query = `SELECT id, email, role, status,
+        expires_at, responded_at, created_at,
+        invited_by FROM project_invitations
+        WHERE project_id = $1`;
+        const value = [projectId];
+        const result = await pool.query(query, value);
+        return result.rows;
     }
 }
 
