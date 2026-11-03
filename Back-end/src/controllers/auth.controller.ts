@@ -6,16 +6,15 @@ import jwt from "jsonwebtoken";
 import { generateRefreshToken, generateToken } from "../utils/jwt.js";
 import dotenv from "dotenv"
 dotenv.config()
+import { asyncHandler } from "../utils/asyncHandler.js"
+import { AppError } from "../utils/AppError.js";
 
-export const register = async (req: Request, res: Response<ApiResponse>) => {
+export const register = asyncHandler(async (req: Request, res: Response<ApiResponse>) => {
 
     const result = await createUser(req.body);
 
     if (result.status === "fail") {
-        return res.status(result.code!).json({
-            status: "fail",
-            message: result.message
-        });
+        throw new AppError(result.message, result.code!);
     }
     const refreshToken = generateRefreshToken({
         id: result.data!.id
@@ -30,18 +29,13 @@ export const register = async (req: Request, res: Response<ApiResponse>) => {
     });
 
     return res.status(201).json(result)
-}
+})
 
-export const login = async (req: Request, res: Response<ApiResponse>) => {
+export const login = asyncHandler(async (req: Request, res: Response<ApiResponse>) => {
     const result = await loginUser(req.body)
 
-    if (result.status === "fail" || result.code) {
-        if (result.code) {
-            return res.status(result.code).json({
-                status: "fail",
-                message: result.message
-            })
-        }
+    if (result.status === "fail") {
+        throw new AppError(result.message, result.code!);
     }
 
     const refreshToken = generateRefreshToken({
@@ -57,16 +51,13 @@ export const login = async (req: Request, res: Response<ApiResponse>) => {
     });
 
     return res.status(200).json(result)
-}
+})
 
-export const refreshToken = async (req: Request, res: Response<ApiResponse>) => {
+export const refreshToken = asyncHandler(async (req: Request, res: Response<ApiResponse>) => {
     const token = req.cookies?.refreshToken;
 
     if (!token) {
-        return res.status(400).json({
-            status: "fail",
-            message: "refresh token is required"
-        })
+        throw new AppError("refresh token is required", 400);
     }
 
     const decoded = jwt.verify(
@@ -75,19 +66,13 @@ export const refreshToken = async (req: Request, res: Response<ApiResponse>) => 
     )
 
     if (typeof decoded === 'string' || !decoded.id) {
-        return res.status(401).json({
-            status: "fail",
-            message: "Invalid refresh token"
-        })
+        throw new AppError("Invalid refresh token", 401);
     }
 
     const user = await userRepo.findUserByID(decoded.id);
 
     if (!user) {
-        return res.status(401).json({
-            status: "fail",
-            message: "User no longer exists"
-        });
+        throw new AppError("User no longer exists", 401);
     }
 
     const accessToken = generateToken({
@@ -115,35 +100,24 @@ export const refreshToken = async (req: Request, res: Response<ApiResponse>) => 
         }
     })
 
-}
+})
 
-export const logout = async (req: Request, res: Response<ApiResponse>) => {
-    try {
-        const token = req.cookies?.refreshToken;
+export const logout = asyncHandler(async (req: Request, res: Response<ApiResponse>) => {
+    const token = req.cookies?.refreshToken;
 
-        if (!token) {
-            return res.status(400).json({
-                status: "fail",
-                message: "refresh token is required"
-            })
-        }
-
-        res.clearCookie("refreshToken", {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/"
-        });
-
-        return res.status(200).json({
-            status: "success",
-            message: "Logged out successfully"
-        });
-
-    } catch (err) {
-        return res.status(500).json({
-            status: "fail",
-            message: "Something went wrong"
-        });
+    if (!token) {
+        throw new AppError("refresh token is required", 400);
     }
-}
+
+    res.clearCookie("refreshToken", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/"
+    });
+
+    return res.status(200).json({
+        status: "success",
+        message: "Logged out successfully"
+    });
+})

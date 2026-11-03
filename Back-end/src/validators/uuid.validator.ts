@@ -1,6 +1,8 @@
-import { param } from "express-validator";
+import { param } from "express-validator"
+import type { ValidationChain } from "express-validator";
 
-export const isUUID = [
-    param("project_id")
-        .isUUID(4).withMessage("project id must be a uuid").bail()
-]
+export default function validUUID(paramName: string): ValidationChain {
+    return param(paramName)
+        .isUUID(4)
+        .withMessage(`${paramName} must be a valid UUID`).bail();
+}
