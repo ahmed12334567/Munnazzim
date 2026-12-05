@@ -20,6 +20,6 @@ if (jwtSecret === jwtRefreshSecret) {
 export const config = {
     jwtSecret,
     jwtRefreshSecret,
-    accessTokenExpiresIn: "15m",
+    accessTokenExpiresIn: "7d",
     refreshTokenExpiresIn: "7d",
 } as const;

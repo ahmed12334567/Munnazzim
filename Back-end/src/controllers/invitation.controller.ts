@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { ApiResponse } from '../interfaces/respons.interface.js';
-import { createInvitation, selectInvitations } from "../services/invitation.service.js";
+import { createInvitation, selectInvitations, selectInvitation, revokInvitation } from "../services/invitation.service.js";
 import { Invitation } from '../interfaces/invitation.interface.js';
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
@@ -35,6 +35,36 @@ export const invitations = asyncHandler(async (req: Request, res: Response<ApiRe
     const projectId = req.params.project_id as string;
 
     const result = await selectInvitations(projectId, userId);
+
+    if (result.status === "fail") {
+        throw new AppError(result.message, result.code);
+    }
+
+    const { code, ...body } = result;
+    return res.status(code).json(body);
+})
+
+export const invitation = asyncHandler(async (req: Request, res: Response<ApiResponse>) => {
+    const userId = req.user?.id as string;
+    const projectId = req.params.project_id as string;
+    const invitationId = req.params.invitation_id as string;
+
+    const result = await selectInvitation(projectId, userId, invitationId);
+
+    if (result.status === "fail") {
+        throw new AppError(result.message, result.code);
+    }
+
+    const { code, ...body } = result;
+    return res.status(code).json(body);
+})
+
+export const revokeInvitation = asyncHandler(async (req: Request, res: Response<ApiResponse>) => {
+    const userId = req.user?.id as string;
+    const projectId = req.params.project_id as string;
+    const invitationId = req.params.invitation_id as string;
+
+    const result = await revokInvitation(projectId, userId, invitationId);
 
     if (result.status === "fail") {
         throw new AppError(result.message, result.code);

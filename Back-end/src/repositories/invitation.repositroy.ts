@@ -1,5 +1,6 @@
 import pool from "../db/pool.js";
 import { Invitation } from "../interfaces/invitation.interface.js";
+import { PoolClient } from "pg"
 
 const invitation = {
     createInvitation: async (data: Invitation) => {
@@ -26,12 +27,51 @@ const invitation = {
     },
     selectInvitations: async (projectId: string) => {
         const query = `SELECT id, email, role, status,
-        expires_at, responded_at, created_at,
-        invited_by FROM project_invitations
-        WHERE project_id = $1`;
+        responded_at, created_at,
+        invited_by,
+        CASE
+            WHEN status = 'pending' AND expires_at <= now() THEN 'expired'::invitation_status
+            ELSE status 
+        END AS current_status,
+        expires_at
+        FROM project_invitations
+        WHERE project_id = $1  
+        ORDER BY created_at DESC`;
         const value = [projectId];
         const result = await pool.query(query, value);
         return result.rows;
+    },
+    selectInvitation: async (projectId: string, invitationId: string) => {
+        const query = `SELECT id, email, role, status,
+        expires_at, responded_at, created_at,
+        invited_by FROM project_invitations
+        WHERE project_id = $1 AND id = $2 
+         AND expires_at >= now()
+         `;
+        const values = [projectId, invitationId];
+        const result = await pool.query(query, values);
+        return result.rows[0];
+    },
+    adminRevok: async (projectId: string, invitationId: string): Promise<boolean> => {
+        const query = `UPDATE project_invitations SET status = 'revoked' 
+        WHERE project_id = $1 AND id = $2`
+        const values = [projectId, invitationId];
+        const result = await pool.query(query, values);
+        return result.rowCount ? result.rowCount > 0 : false;
+    },
+    userInvitation: async (email: string) => {
+        const query = `SELECT * FROM project_invitations 
+        WHERE email = $1`;
+        const value = [email];
+        const result = await pool.query(query, value);
+        return result.rows[0];
+    },
+    acceptInvitation: async (client: PoolClient, email: string, invitationId: string) => {
+        const query = `UPDATE project_invitations SET status = 'accepted'
+        WHERE email = $1 AND id = $2`;
+        const values = [email, invitationId]
+        const result = await client.query(query, values);
+        return result.rowCount ? result.rowCount > 0 : false;
     }
 }
 

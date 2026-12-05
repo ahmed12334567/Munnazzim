@@ -29,10 +29,6 @@ export const addProject = asyncHandler(async (req: Request, res: Response<ApiRes
 export const project = asyncHandler(async (req: Request, res: Response<ApiResponse>) => {
     const userId = req.user?.id as string;
 
-    if (!userId) {
-        throw new AppError("Unauthorized", 401);
-    }
-
     const page = Math.max(Number(req.query.page) || 1, 1);
     const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
     const offset = (page - 1) * limit;
