@@ -4,6 +4,8 @@ import userRepo from "../repositories/user.repository.js";
 import projectRepo from "../repositories/project.repositroy.js";
 import pool from "../db/pool.js";
 import { Member } from "../interfaces/member.interface.js";
+import getOrSet from "../utils/cacheHelper.js";
+import { cacheKeys } from "../cache/keys.js"
 
 
 export const createInvitation = async (data: Invitation, userId: string, userEmail: string) => {
@@ -75,7 +77,7 @@ export const createInvitation = async (data: Invitation, userId: string, userEma
 
 export const selectInvitations = async (projectId: string, userId: string) => {
     const isAdmin = await invitationRepo.checkAdmin(projectId, userId);
-
+    const key = cacheKeys.projectInvitations(projectId);
     if (!isAdmin) {
         return {
             status: "fail",
@@ -84,16 +86,10 @@ export const selectInvitations = async (projectId: string, userId: string) => {
         }
     }
 
-    const invitations = await invitationRepo.selectInvitations(projectId);
-
-    if (invitations.length === 0) {
-        return {
-            status: "success",
-            message: "no invitations sended",
-            code: 200
-        }
-    }
-
+    const invitations = await getOrSet(
+        key,
+        () => invitationRepo.selectByProject(projectId),
+    )
     return {
         status: "success",
         message: "invitations fatched successfully",
@@ -101,6 +97,8 @@ export const selectInvitations = async (projectId: string, userId: string) => {
         code: 200
     }
 }
+
+
 export const selectInvitation = async (projectId: string, userId: string, invitationId: string) => {
     const isAdmin = await invitationRepo.checkAdmin(projectId, userId);
 

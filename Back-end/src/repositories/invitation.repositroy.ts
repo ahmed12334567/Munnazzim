@@ -25,20 +25,13 @@ const invitation = {
         const result = await pool.query(query, values)
         return result.rows[0]
     },
-    selectInvitations: async (projectId: string) => {
+    selectByProject: async (projectId: string) => {
         const query = `SELECT id, email, role, status,
-        responded_at, created_at,
-        invited_by,
-        CASE
-            WHEN status = 'pending' AND expires_at <= now() THEN 'expired'::invitation_status
-            ELSE status 
-        END AS current_status,
-        expires_at
+        responded_at, created_at, invited_by, expires_at
         FROM project_invitations
-        WHERE project_id = $1  
+        WHERE project_id = $1
         ORDER BY created_at DESC`;
-        const value = [projectId];
-        const result = await pool.query(query, value);
+        const result = await pool.query(query, [projectId]);
         return result.rows;
     },
     selectInvitation: async (projectId: string, invitationId: string) => {
@@ -72,7 +65,17 @@ const invitation = {
         const values = [email, invitationId]
         const result = await client.query(query, values);
         return result.rowCount ? result.rowCount > 0 : false;
-    }
+    },
+    updateStatus: async (invitationId: string, status: string) => {
+        const result = await pool.query(
+            `UPDATE project_invitations
+             SET status = $1, responded_at = now()
+             WHERE id = $2
+             RETURNING id, project_id, status`,
+            [status, invitationId]
+        );
+        return result.rows[0] ?? null;
+    },
 }
 
 export default invitation;
